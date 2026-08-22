@@ -164,12 +164,6 @@ def handler(job):
         log.exception("Generation failed")
         return {"error": str(e)}
 
-    # Confirmed shape from a real run (minimax_h3_fl2va, 107 frames, 20 steps):
-    # snapshot["result"] = {
-    #   "success": true, "generated_files": ["/abs/path/to/video.mp4"],
-    #   "gallery_items": [{"gallery_id": ..., "path": "/abs/path/...", "media_type": "video", ...}]
-    # }
-    # No separate gallery lookup needed - the path is right here.
     job_result = (snapshot or {}).get("result", {})
     if not job_result.get("success"):
         return {"error": "Generation did not succeed", "job_snapshot": snapshot}
@@ -180,18 +174,6 @@ def handler(job):
 
     output_path = generated_files[0]
 
-    # Serverless handlers can't just return a local filesystem path - the
-    # caller has no access to this container. Upload it somewhere reachable.
-    # Swap in your own uploader; a minimal S3-compatible example:
-    #
-    #   import boto3
-    #   s3 = boto3.client("s3", endpoint_url=os.environ["S3_ENDPOINT_URL"])
-    #   key = os.path.basename(output_path)
-    #   s3.upload_file(output_path, os.environ["S3_BUCKET"], key)
-    #   video_url = f"{os.environ['S3_PUBLIC_BASE_URL']}/{key}"
-    #
-    # Until that's wired up, we return the in-container path plus metadata
-    # so you can confirm generation works before adding upload plumbing.
     return {
         "output_path": output_path,
         "generated_files": generated_files,
